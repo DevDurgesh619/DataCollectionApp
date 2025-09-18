@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  hashedPassword String
+  role           Role
+  createdAt      DateTime @default(now())
+
+  // === ADD THIS LINE ===
+  // This creates the other side of the relation, telling Prisma
+  // that a User can have many UserSubmissions.
+  submissions UserSubmission[]
+}
+
+enum SubmissionStatus {
+  PENDING_REVIEW
+  COMPLETED
+}
+
+model UserSubmission {
+  id     String           @id @default(uuid())
+  status SubmissionStatus @default(PENDING_REVIEW)
+
+  aiScanResponse       Json
+  questionnaireAnswers Json?
+  groundTruthScores    Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // This side of the relation was already correct
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+}
